@@ -54,7 +54,11 @@ AB_AZURE_OPENAI_API_VERSION=2024-10-21
 Use an API version supported by the deployment, not its model release date.
 GPT-5 and o1/o3/o4 deployment names use `max_completion_tokens` without a
 temperature parameter. Other deployment names retain the standard Text
-parameters. Empty or incomplete Text responses are reported as errors.
+parameters. Text allocates at least 4,000 completion tokens, scaling with the
+input's UTF-8 byte length plus a 2,000-token reasoning allowance, up to 32,768.
+Reasoning tokens share this budget with visible output. Empty or incomplete
+responses are reported as errors, never returned as successful partial edits.
+If the limit is still reached, split the text into smaller sections.
 No API key is needed. The signed-in identity needs inference access to the
 resource; sign in again if Azure credentials expire.
 

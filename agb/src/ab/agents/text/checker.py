@@ -8,6 +8,11 @@ from rich.panel import Panel
 console = Console()
 
 
+def _completion_budget(text: str) -> int:
+    # Reserve reasoning tokens as well as output, including multibyte text.
+    return min(32_768, max(4_000, len(text.encode("utf-8")) + 2_000))
+
+
 class GrammarChecker:
     """Simple grammar and typo checker."""
     
@@ -24,7 +29,9 @@ Text:
 
 Fixed text:"""
         
-        response = self.llm.generate(prompt=prompt, temperature=0.3)
+        response = self.llm.generate(
+            prompt=prompt, temperature=0.3, max_tokens=_completion_budget(text)
+        )
         return response.strip()
     
     def rewrite(self, text: str) -> str:
@@ -36,7 +43,9 @@ Text:
 
 Rewritten text:"""
         
-        response = self.llm.generate(prompt=prompt, temperature=0.7)
+        response = self.llm.generate(
+            prompt=prompt, temperature=0.7, max_tokens=_completion_budget(text)
+        )
         return response.strip()
     
     def process_clipboard(self, mode: str, show_preview: bool = True) -> None:

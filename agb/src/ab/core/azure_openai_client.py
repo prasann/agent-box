@@ -83,6 +83,12 @@ class AzureOpenAIClient:
 
         choice = data["choices"][0]
         content = choice["message"].get("content")
+        if choice.get("finish_reason") == "length":
+            raise RuntimeError(
+                "Azure OpenAI reached the completion-token limit before finishing "
+                "the text. Try a shorter passage or split it into smaller sections. "
+                "No partial result was returned."
+            )
         if choice.get("finish_reason") != "stop" or not isinstance(content, str) or not content.strip():
             raise RuntimeError(
                 f"Azure OpenAI did not return a complete text response "

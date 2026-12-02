@@ -150,6 +150,30 @@ def test_changing_selected_folder_excludes_old_subtree(tmp_path: Path):
         store.ingest(snapshot())
 
 
+def test_combined_folder_snapshot_preserves_existing_reading_data(tmp_path: Path):
+    store = ReadsStore(tmp_path / "reads.db")
+    original = snapshot()
+    store.ingest(original)
+    document = store.documents()[0]
+    store.update_policy(document["id"], "Keep this note", True)
+    save_capture(store, document["id"], [{"heading": "", "text": "Stored reading evidence."}], document["url"])
+    combined = snapshot(
+        2,
+        [original.items[0].model_dump(mode="json"),
+         {"item_id": "personal", "url": "https://example.org/personal", "title": "Personal"}],
+        folder_id='folders:["17","21"]',
+    )
+    store.ingest(combined)
+    assert len(store.documents()) == 2
+    with store.connect() as connection:
+        retained = connection.execute("SELECT * FROM documents WHERE id=?", (document["id"],)).fetchone()
+        assert retained["note"] == "Keep this note"
+        assert retained["cloud_allowed"] == 1
+    assert store.passages(document["id"])[0]["text"] == "Stored reading evidence."
+    store.ingest(combined.model_copy(update={"revision": 3, "items": [original.items[0]], "folder_id": "17"}))
+    assert [item["id"] for item in store.documents()] == [document["id"]]
+
+
 def test_title_match_does_not_fabricate_content_evidence(tmp_path: Path):
     store = ReadsStore(tmp_path / "reads.db")
     store.ingest(snapshot())

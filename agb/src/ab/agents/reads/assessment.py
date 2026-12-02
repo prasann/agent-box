@@ -6,6 +6,8 @@ from urllib.parse import urlsplit
 
 import requests
 
+from ab.core.azure_openai_client import completion_parameters
+
 RUBRIC_VERSION = "reads-v1"
 RELEVANCE = ["unrelated", "overlap", "partial", "direct", "insufficient"]
 
@@ -95,10 +97,10 @@ def llm_assess(settings, evidence: dict, timeout: float) -> tuple[dict, dict]:
     payload = {"messages": [{"role": "system", "content": system},
                             {"role": "user", "content": json.dumps(evidence)}],
                "response_format": {"type": "json_object"}}
-    if settings.azure_openai_deployment.lower().startswith(("gpt-5", "o1", "o3", "o4")):
-        payload["max_completion_tokens"] = 4000
-    else:
-        payload.update({"temperature": 0, "max_tokens": 1000})
+    parameters = completion_parameters(settings.azure_openai_deployment, 0, 1000)
+    if "max_completion_tokens" in parameters:
+        parameters["max_completion_tokens"] = 4000
+    payload.update(parameters)
     native = _post(endpoint, payload, settings, "llm", timeout)
     result = json.loads(native["choices"][0]["message"]["content"])
     if result.get("document_id") != evidence["document_id"]:

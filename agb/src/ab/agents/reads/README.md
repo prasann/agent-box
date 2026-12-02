@@ -35,18 +35,25 @@ it does not update that installation, restart its service, or remove old data.
    agb/.venv/bin/agb reads install-edge-host <extension-id>
    ```
 
-3. Open the extension popup, select the intended folder by ID, preview its
-   complete subtree, and accept it. Only that selected subtree is synced.
+3. Open the extension popup, check the intended folders by ID, preview the
+   complete selection, and accept it. Only checked folders and their subfolders
+   are synced. Keep Reads checked when adding Personal; sibling folders stay
+   excluded. Sync now uses the last accepted selection.
 4. Inspect the collection in Reads and explicitly capture pending public pages.
 
 The host is restricted to the extension ID and accepts only complete Edge
 snapshots and rendered HTML for an existing active saved URL. It does not expose
 a local HTTP listener, arbitrary commands, or a general URL-fetch endpoint.
-The extension stores its installation/profile identity, selected folder ID, and
+The extension stores its installation/profile identity, selected folder IDs, and
 pending snapshot locally. Bookmark events and startup/one-minute reconciliation
 produce complete snapshots. A pending snapshot is retained until acknowledged.
-Failed/partial reads never establish absence. Selecting a different folder
-excludes the old selection for that profile without deleting browser bookmarks.
+Failed/partial reads never establish absence. Existing single-folder selections
+are preserved on upgrade. Overlapping subtrees are deduplicated by bookmark ID,
+and all selected folders are sent together as one complete collection snapshot.
+If any selected folder is unavailable, no partial snapshot is sent. Unchecking a
+folder and accepting excludes it from this profile's active collection without
+deleting browser bookmarks, saved content, notes, or cloud approvals. A bookmark
+still included through another selected subtree remains active.
 
 The extension requests bookmarks, storage, alarms, native messaging, and
 user-triggered activeTab/scripting access, not history or broad site access.
@@ -151,8 +158,8 @@ adapter change. An endpoint/key alone does not verify schema compatibility.
 Unknown/missing options, invalid probabilities, provider errors, and refusals are
 visible failures. Synthetic tests exercise the mapping, not live inference.
 The structured LLM baseline uses the existing Azure OpenAI endpoint/deployment;
-the Reads adapter supports reasoning-model completion-token parameters without
-changing the Text agent's client.
+the Reads adapter and Text client share reasoning-model completion-token
+parameter selection. Reads reserves a separate 4,000-token completion budget.
 
 Configuration does not grant content approval. Every reading starts local-only.
 Cloud search additionally requires its saved consent and the explicit cloud

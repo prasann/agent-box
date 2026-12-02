@@ -7,6 +7,8 @@ header span, #status { color: var(--cp-text-muted); }
 label { display: block; margin-bottom: 8px; }
 select, button { background: var(--cp-surface); border: 1px solid var(--cp-border); border-radius: 6px; color: var(--cp-text); font: inherit; padding: 8px 10px; }
 select { width: 100%; }
+fieldset { border: 1px solid var(--cp-border); border-radius: 6px; max-height: 220px; overflow: auto; }
+fieldset label { align-items: center; display: flex; gap: 6px; }
 button { cursor: pointer; }
 button:hover { border-color: var(--cp-accent); }
 button:disabled { opacity: .6; }

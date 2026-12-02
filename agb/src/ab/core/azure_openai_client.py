@@ -3,6 +3,12 @@ import os
 from typing import Optional
 
 
+def completion_parameters(deployment: str, temperature: float, max_tokens: int) -> dict:
+    if deployment.lower().startswith(("gpt-5", "o1", "o3", "o4")):
+        return {"max_completion_tokens": max_tokens}
+    return {"temperature": temperature, "max_tokens": max_tokens}
+
+
 class AzureOpenAIClient:
     """Client for Azure OpenAI chat completions.
 
@@ -67,17 +73,22 @@ class AzureOpenAIClient:
                 "Authorization": f"Bearer {self._token()}",
                 "Content-Type": "application/json",
             },
-            json={
-                "messages": messages,
-                "temperature": temperature,
-                "max_tokens": max_tokens,
-            },
+            json={"messages": messages, **completion_parameters(
+                self.deployment, temperature, max_tokens
+            )},
             timeout=60,
         )
         response.raise_for_status()
         data = response.json()
 
-        return data["choices"][0]["message"]["content"]
+        choice = data["choices"][0]
+        content = choice["message"].get("content")
+        if choice.get("finish_reason") != "stop" or not isinstance(content, str) or not content.strip():
+            raise RuntimeError(
+                f"Azure OpenAI did not return a complete text response "
+                f"(finish_reason={choice.get('finish_reason')})."
+            )
+        return content
 
     def generate(self, prompt: str, temperature: float = 0.1,
                  max_tokens: int = 1000) -> str:
